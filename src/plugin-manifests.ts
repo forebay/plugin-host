@@ -12,7 +12,7 @@ const ESM_MARKER_FILE = "package.json";
  *
  * @remarks
  * Declared structurally rather than imported so this library takes no api runtime value: a caller
- * passes the keys it owns, whether they come from core-contracts, core-ir or its own module.
+ * passes the keys it owns, whether they come from core, core-ir or its own module.
  */
 export interface VocabularyEntry {
   id: string;
