@@ -43,6 +43,15 @@ export interface PluginHostOptions {
    * claims a shared contract and a host that names none is saying no such contract exists.
    */
   wellKnownServices?: ReadonlyArray<VocabularyEntry>;
+  /**
+   * Services the host itself implements, offered to every plugin.
+   *
+   * @remarks
+   * How a plugin reaches behaviour belonging to a library it may not link: the host links it once
+   * and hands over a typed handle, rather than every plugin carrying a private copy. Registered
+   * before the first `activate`, so a plugin asking during activation finds it.
+   */
+  services?: ReadonlyArray<{ id: string; implementation: unknown }>;
   /** How long one `activate` may take. Defaults to {@link DEFAULT_ACTIVATE_TIMEOUT_MS}. */
   activateTimeoutMs?: number;
   /** How long one `deactivate` may take. Defaults to {@link DEFAULT_DEACTIVATE_TIMEOUT_MS}. */
@@ -227,6 +236,10 @@ export async function startPlugins(options: PluginHostOptions): Promise<LoadedHo
     vocabulary: ids(options.vocabulary),
     wellKnownServices: ids(options.wellKnownServices),
   });
+  for (const { id, implementation } of options.services ?? []) {
+    host.provideService(id, implementation);
+  }
+
   const quarantined: PluginErrorShape[] = [];
   const started: string[] = [];
   const plugins = new Map<string, Plugin>();

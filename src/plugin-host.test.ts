@@ -275,6 +275,29 @@ describe("startPlugins", () => {
     expect(loaded.host.ledger.entry("store")?.status).toBe("active");
   });
 
+  // How a plugin gets behaviour belonging to a library it may not link: the host links it once and
+  // offers a handle, so the plugin carries no private copy of it.
+  it("offers a host's own service to a plugin during its activation", async () => {
+    const support = { build: (name: string) => `built ${name}` };
+    let seen: string | undefined;
+    const scan = scanOf({
+      manifest: manifest("consumer", { capabilities: [], services: { consumes: ["provider-support"] } }),
+      module: {
+        default: {
+          activate: (ctx: ContextSurface) => {
+            seen = (ctx.services.get("provider-support") as typeof support).build("lane");
+          },
+          deactivate: () => {},
+        },
+      },
+    });
+
+    const loaded = await startPlugins(options(scan, { services: [{ id: "provider-support", implementation: support }] }));
+
+    expect(loaded.started).toEqual(["consumer"]);
+    expect(seen).toBe("built lane");
+  });
+
   it("falls back to the host's own fix when a thrown PluginError carries none", async () => {
     const scan = scanOf({
       manifest: manifest("hand-rolled"),
